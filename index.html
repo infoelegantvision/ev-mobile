@@ -53,7 +53,6 @@ details summary{cursor:pointer;color:var(--g);font-weight:600;margin-top:12px}
 ol li{margin:6px 0}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
-<script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
 <div id="app"></div>
@@ -62,7 +61,7 @@ ol li{margin:6px 0}
 /* ================= EV Mobile – the owner's phone for Elegant Vision Manager =================
    Reads what the main PC writes for the phone (EV_Mobile.json, encrypted) from Google Drive, and sends entries
    (with a slip photo) back to the main PC the same way the Manager PC does (EV_Inbox_<phone>.json). */
-const APPV='2027-01-01';
+const APPV='2027-01-01b';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const rs=n=>'Rs. '+Math.round(Number(n)||0).toLocaleString('en-LK');
@@ -92,19 +91,27 @@ const PC=(()=>{let id=ls.get('evm_pc','');if(!id){id='ph'+Date.now().toString(36
 const opsGet=()=>ls.get('evm_ops',[]),opsPut=L=>ls.set('evm_ops',L);
 function opsSeq(){const n=ls.get('evm_seq',0)+1;ls.set('evm_seq',n);return n}
 
-/* ---------- Google sign-in + Drive ---------- */
-let tokenClient=null,tokenWait=null;
-function gisReady(){return !!(window.google&&google.accounts&&google.accounts.oauth2)}
+/* ---------- Google sign-in + Drive ----------
+   Full-page sign-in (no popup window): the page goes to Google, the person picks the account, Google sends the page back
+   with a key that lasts about an hour. When it runs out, the page goes to Google again by itself and comes straight back. */
+const REDIR=location.origin+location.pathname.replace(/index\.html$/,'');
+function authUrl(prompt){const st=Math.random().toString(36).slice(2)+Date.now().toString(36);ls.set('evm_state',st);
+  const p=new URLSearchParams({client_id:S.cfg.clientId,redirect_uri:REDIR,response_type:'token',scope:'https://www.googleapis.com/auth/drive',include_granted_scopes:'true',state:st,prompt});
+  if(prompt==='none'&&S.cfg.email)p.set('login_hint',S.cfg.email);return 'https://accounts.google.com/o/oauth2/v2/auth?'+p.toString()}
+function takeRedirect(){const h0=location.hash||'';if(!/access_token=|error=/.test(h0))return;const h=new URLSearchParams(h0.slice(1));try{history.replaceState(null,'',REDIR)}catch(e){}
+  if(h.get('state')!==ls.get('evm_state','')){S.msg='Google sign-in could not be checked – tap Sign in again.';S.needSignin=1;return}
+  const er=h.get('error');if(er){S.needSignin=1;if(!/interaction_required|login_required|consent_required|account_selection_required/.test(er))S.msg='Google sign-in: '+er+(er==='access_denied'?' – add this Google account as a test user in Google Cloud.':'');return}
+  S.token=h.get('access_token');S.tokenExp=Date.now()+(Number(h.get('expires_in'))||3600)*1000;ls.set('evm_tok',{t:S.token,exp:S.tokenExp});
+  S.cfg.signed=1;ls.set('evm_cfg',S.cfg);S.justSigned=1;S.needSignin=0;try{sessionStorage.removeItem('evm_silent')}catch(e){}}
 function getToken(interactive){return new Promise((res,rej)=>{
   if(S.token&&Date.now()<S.tokenExp-60000)return res(S.token);
   const tk=ls.get('evm_tok',null);if(tk&&Date.now()<tk.exp-60000){S.token=tk.t;S.tokenExp=tk.exp;return res(S.token)}
-  if(!gisReady())return rej(new Error('Google sign-in is still loading – check the internet and try again.'));
   if(!S.cfg.clientId)return rej(new Error('No Google client ID yet.'));
-  if(!tokenClient)tokenClient=google.accounts.oauth2.initTokenClient({client_id:S.cfg.clientId,scope:'https://www.googleapis.com/auth/drive',callback:()=>{}});
-  tokenClient.callback=r=>{if(r&&r.access_token){S.token=r.access_token;S.tokenExp=Date.now()+(Number(r.expires_in)||3600)*1000;ls.set('evm_tok',{t:S.token,exp:S.tokenExp});res(S.token)}else rej(new Error((r&&r.error)||'Google sign-in was not completed.'))};
-  tokenClient.error_callback=e=>rej(new Error((e&&e.type)==='popup_closed'?'Google sign-in window was closed.':'Google sign-in did not work ('+((e&&e.type)||'error')+').'));
-  const o={prompt:interactive?(S.cfg.signed?'select_account':'select_account consent'):''};if(!interactive&&S.cfg.email)o.login_hint=S.cfg.email;
-  try{tokenClient.requestAccessToken(o)}catch(e){rej(e)}})}
+  if(interactive){location.href=authUrl(S.cfg.signed?'select_account':'select_account consent');return}
+  /* the key ran out: fetch a new one quietly, once per visit */
+  let tried=false;try{tried=sessionStorage.getItem('evm_silent')==='1'}catch(e){}
+  if(S.cfg.signed&&!tried){try{sessionStorage.setItem('evm_silent','1')}catch(e){}location.href=authUrl('none');return}
+  rej(Object.assign(new Error('signin'),{signin:1}))})}
 async function gfetch(url,opt={},retry){const t=await getToken(false).catch(()=>null);if(!t)throw Object.assign(new Error('signin'),{signin:1});
   const r=await fetch(url,Object.assign({},opt,{headers:Object.assign({Authorization:'Bearer '+t},opt.headers||{})}));
   if(r.status===401&&!retry){S.token=null;ls.set('evm_tok',null);throw Object.assign(new Error('signin'),{signin:1})}
@@ -236,9 +243,9 @@ function setupHtml(){return `<div class="lock"><img src="${LOGO}" alt=""><h2 cla
   <label>Google client ID <span class="si">Google Cloud එකෙන් ගත්ත Client ID එක</span></label><input id="s_cid" value="${esc(S.cfg.clientId||'')}" placeholder="xxxxxxxx.apps.googleusercontent.com">
   <label>Google Drive folder name <span class="si">ප්‍රධාන PC එකේ backup folder එකේ නම</span></label><input id="s_fold" value="${esc(S.cfg.folder||'EV Admin Backup')}">
   <button class="btn" id="s_save">Save</button>
-  <details><summary>Where do I get the client ID?</summary><ol class="mut"><li>Open console.cloud.google.com with the Google account that owns the Drive folder.</li><li>Create a project “EV Mobile”, turn on the <b>Google Drive API</b>.</li><li>OAuth consent screen: External, add your own email as a test user.</li><li>Credentials → Create credentials → OAuth client ID → Web application. Authorized JavaScript origin: <b>${esc(location.origin)}</b></li><li>Copy the Client ID here.</li></ol></details></div>`}
+  <details><summary>Where do I get the client ID?</summary><ol class="mut"><li>Open console.cloud.google.com with the Google account that owns the Drive folder.</li><li>Create a project “EV Mobile”, turn on the <b>Google Drive API</b>.</li><li>OAuth consent screen: External, add your own email as a test user.</li><li>Credentials → Create credentials → OAuth client ID → Web application. Authorized JavaScript origin: <b>${esc(location.origin)}</b> and Authorized redirect URI: <b>${esc(REDIR)}</b></li><li>Copy the Client ID here.</li></ol></details></div>`}
 function bindSetup(){$('#s_save').onclick=()=>{const c=$('#s_cid').value.trim();if(!/\.apps\.googleusercontent\.com$/.test(c)){alert2bad('That does not look like a Google client ID (it ends with .apps.googleusercontent.com).');return}
-  S.cfg={...S.cfg,clientId:c,folder:$('#s_fold').value.trim()||'EV Admin Backup'};ls.set('evm_cfg',S.cfg);tokenClient=null;S.folder=null;S.needSignin=1;render()}}
+  S.cfg={...S.cfg,clientId:c,folder:$('#s_fold').value.trim()||'EV Admin Backup'};ls.set('evm_cfg',S.cfg);S.folder=null;S.needSignin=1;render()}}
 function alert2bad(m){let e=$('#lockmsg');if(!e){e=document.createElement('div');e.id='lockmsg';e.className='msg err';$('.lock').prepend(e)}e.textContent=m}
 function signinHtml(){return `<div class="lock"><img src="${LOGO}" alt=""><h2 class="c">Connect to Google Drive</h2><p class="mut c">The main PC’s figures come from your Google Drive. <span class="si">ඔබේ Google Drive එකට connect වෙන්න</span></p>
   <div id="sm">${S.msg?`<div class="msg err">${esc(S.msg)}</div>`:''}</div><button class="btn" id="gs">Sign in with Google</button>
@@ -246,7 +253,7 @@ function signinHtml(){return `<div class="lock"><img src="${LOGO}" alt=""><h2 cl
   <button class="btn sec" id="set3">Settings</button></div>`}
 function bindSettingsLink(){const b=$('#set3');if(b)b.onclick=()=>{S.cfg.clientId='';render()}}
 async function whoAmI(){try{const r=await gfetch('https://www.googleapis.com/drive/v3/about?fields=user(emailAddress,displayName)');const j=await r.json();S.cfg.email=(j.user&&j.user.emailAddress)||'';ls.set('evm_cfg',S.cfg)}catch(e){}}
-async function signin(){S.msg='';try{S.token=null;ls.set('evm_tok',null);S.folder=null;await getToken(true);S.cfg.signed=1;ls.set('evm_cfg',S.cfg);S.needSignin=0;await whoAmI();await refresh()}catch(e){S.msg=e.message;render()}}
+async function signin(){S.msg='';S.token=null;ls.set('evm_tok',null);S.folder=null;try{await getToken(true)}catch(e){S.msg=e.message;render()}}
 async function switchAccount(){S.tab='home';S.token=null;ls.set('evm_tok',null);S.folder=null;S.data=null;S.cfg.email='';ls.set('evm_cfg',S.cfg);S.needSignin=1;render()}
 function unlockHtml(){return `<div class="lock"><img src="${LOGO}" alt=""><h2 class="c">Phone password</h2><p class="mut c">The password set on the main PC for EV Mobile. <span class="si">ප්‍රධාන PC එකේ EV Mobile එකට දාපු password එක</span></p>
   <div id="um">${S.msg?`<div class="msg err">${esc(S.msg)}</div>`:''}</div><form id="uf"><input id="u_pw" type="password" autocomplete="current-password" placeholder="Password">
@@ -270,7 +277,12 @@ function bindMain(){$('#rf').onclick=()=>refresh();document.querySelectorAll('na
 window.addEventListener('online',()=>refresh(true));
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.data&&Date.now()-(S.loaded||0)>60000)refresh(true)});
 setInterval(()=>{if(!document.hidden&&S.data)refresh(true)},120000);
-(async()=>{S.queueN=((await iget('queue'))||[]).length;render();if(S.cfg.clientId&&ls.get('evm_tok',null)){await refresh()}else render()})();
+(async()=>{takeRedirect();S.queueN=((await iget('queue'))||[]).length;render();
+  if(!S.cfg.clientId)return render();
+  if(S.justSigned){await whoAmI();await refresh();return}
+  const tk=ls.get('evm_tok',null);if(tk&&Date.now()<tk.exp-60000){await refresh();return}
+  if(S.cfg.signed&&!S.needSignin){try{await getToken(false);await refresh()}catch(e){S.needSignin=1;render()}return}
+  S.needSignin=1;render()})();
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 window.__evm=S;
 }
