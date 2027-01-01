@@ -61,7 +61,7 @@ ol li{margin:6px 0}
 /* ================= EV Mobile – the owner's phone for Elegant Vision Manager =================
    Reads what the main PC writes for the phone (EV_Mobile.json, encrypted) from Google Drive, and sends entries
    (with a slip photo) back to the main PC the same way the Manager PC does (EV_Inbox_<phone>.json). */
-const APPV='2027-01-01c';
+const APPV='2027-01-01d';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const rs=n=>'Rs. '+Math.round(Number(n)||0).toLocaleString('en-LK');
@@ -97,7 +97,7 @@ function opsSeq(){const n=ls.get('evm_seq',0)+1;ls.set('evm_seq',n);return n}
 const REDIR=location.origin+location.pathname.replace(/index\.html$/,'');
 function authUrl(prompt){const st=Math.random().toString(36).slice(2)+Date.now().toString(36);ls.set('evm_state',st);
   const p=new URLSearchParams({client_id:S.cfg.clientId,redirect_uri:REDIR,response_type:'token',scope:'https://www.googleapis.com/auth/drive',include_granted_scopes:'true',state:st,prompt});
-  if(prompt==='none'&&S.cfg.email)p.set('login_hint',S.cfg.email);return 'https://accounts.google.com/o/oauth2/v2/auth?'+p.toString()}
+  const hint=S.cfg.account||(prompt==='none'?S.cfg.email:'');if(hint)p.set('login_hint',hint);return 'https://accounts.google.com/o/oauth2/v2/auth?'+p.toString()}
 function takeRedirect(){const h0=location.hash||'';if(!/access_token=|error=/.test(h0))return;const h=new URLSearchParams(h0.slice(1));try{history.replaceState(null,'',REDIR)}catch(e){}
   if(h.get('state')!==ls.get('evm_state','')){S.msg='Google sign-in could not be checked – tap Sign in again.';S.needSignin=1;return}
   const er=h.get('error');if(er){S.needSignin=1;if(!/interaction_required|login_required|consent_required|account_selection_required/.test(er))S.msg='Google sign-in: '+er+(er==='access_denied'?' – add this Google account as a test user in Google Cloud.':'');return}
@@ -242,19 +242,20 @@ function alert2(m){S.msg=m;render();window.scrollTo(0,0);setTimeout(()=>{S.msg='
 function setupHtml(){return `<div class="lock"><img src="${LOGO}" alt=""><h2 class="c">EV Mobile – first time setup</h2><p class="mut c">පළමු වතාවට විතරයි</p>
   <label>Google client ID <span class="si">Google Cloud එකෙන් ගත්ත Client ID එක</span></label><input id="s_cid" value="${esc(S.cfg.clientId||'')}" placeholder="xxxxxxxx.apps.googleusercontent.com">
   <label>Google Drive folder name <span class="si">ප්‍රධාන PC එකේ backup folder එකේ නම</span></label><input id="s_fold" value="${esc(S.cfg.folder||'EV Admin Backup')}">
+  <label>Google account to use <span class="si">පාවිච්චි කරන Google account එක (උදා: info.elegantvision@gmail.com)</span></label><input id="s_acc" type="email" autocomplete="email" value="${esc(S.cfg.account||'')}" placeholder="name@gmail.com">
   <button class="btn" id="s_save">Save</button>
   <details><summary>Where do I get the client ID?</summary><ol class="mut"><li>Open console.cloud.google.com with the Google account that owns the Drive folder.</li><li>Create a project “EV Mobile”, turn on the <b>Google Drive API</b>.</li><li>OAuth consent screen: External, add your own email as a test user.</li><li>Credentials → Create credentials → OAuth client ID → Web application. Authorized JavaScript origin: <b>${esc(location.origin)}</b> and Authorized redirect URI: <b>${esc(REDIR)}</b></li><li>Copy the Client ID here.</li></ol></details></div>`}
 function bindSetup(){$('#s_save').onclick=()=>{const c=$('#s_cid').value.trim();if(!/\.apps\.googleusercontent\.com$/.test(c)){alert2bad('That does not look like a Google client ID (it ends with .apps.googleusercontent.com).');return}
-  S.cfg={...S.cfg,clientId:c,folder:$('#s_fold').value.trim()||'EV Admin Backup'};ls.set('evm_cfg',S.cfg);S.folder=null;S.needSignin=1;render()}}
+  S.cfg={...S.cfg,clientId:c,folder:$('#s_fold').value.trim()||'EV Admin Backup',account:$('#s_acc').value.trim()};ls.set('evm_cfg',S.cfg);S.folder=null;S.needSignin=1;render()}}
 function alert2bad(m){let e=$('#lockmsg');if(!e){e=document.createElement('div');e.id='lockmsg';e.className='msg err';$('.lock').prepend(e)}e.textContent=m}
 function signinHtml(){return `<div class="lock"><img src="${LOGO}" alt=""><h2 class="c">Connect to Google Drive</h2><p class="mut c">The main PC’s figures come from your Google Drive. <span class="si">ඔබේ Google Drive එකට connect වෙන්න</span></p>
   <div id="sm">${S.msg?`<div class="msg err">${esc(S.msg)}</div>`:''}</div><a class="btn" id="gs" href="${esc(S.cfg.clientId?authUrl(S.cfg.signed?'select_account':'select_account consent'):'#')}" style="text-align:center;text-decoration:none;box-sizing:border-box">Sign in with Google</a>
-  <p class="mut c" style="margin-top:12px">Google will show your accounts – choose the one that owns the <b>${esc(S.cfg.folder||'EV Admin Backup')}</b> folder. If it is not in the list, tap <b>Use another account</b>.<span class="si">Drive folder එක තියෙන Google account එක තෝරන්න. List එකේ නැත්නම් "Use another account".</span></p>
+  ${S.cfg.account?`<p class="c" style="margin:10px 0 0">Account: <b>${esc(S.cfg.account)}</b></p>`:''}<p class="mut c" style="margin-top:12px">Google will show your accounts – choose the one that owns the <b>${esc(S.cfg.folder||'EV Admin Backup')}</b> folder. If it is not in the list, tap <b>Use another account</b>.<span class="si">Drive folder එක තියෙන Google account එක තෝරන්න. List එකේ නැත්නම් "Use another account".</span></p>
   <button class="btn sec" id="set3">Settings</button><p class="mut c" style="font-size:12px;margin-top:14px">EV Mobile ${APPV}</p></div>`}
 function bindSettingsLink(){const b=$('#set3');if(b)b.onclick=()=>{S.cfg.clientId='';render()}}
 async function whoAmI(){try{const r=await gfetch('https://www.googleapis.com/drive/v3/about?fields=user(emailAddress,displayName)');const j=await r.json();S.cfg.email=(j.user&&j.user.emailAddress)||'';ls.set('evm_cfg',S.cfg)}catch(e){}}
 async function signin(){S.msg='';S.token=null;ls.set('evm_tok',null);S.folder=null;try{await getToken(true)}catch(e){S.msg=e.message;render()}}
-async function switchAccount(){S.tab='home';S.token=null;ls.set('evm_tok',null);S.folder=null;S.data=null;S.cfg.email='';ls.set('evm_cfg',S.cfg);S.needSignin=1;render()}
+async function switchAccount(){S.tab='home';S.cfg.account='';S.token=null;ls.set('evm_tok',null);S.folder=null;S.data=null;S.cfg.email='';ls.set('evm_cfg',S.cfg);S.needSignin=1;render()}
 function unlockHtml(){return `<div class="lock"><img src="${LOGO}" alt=""><h2 class="c">Phone password</h2><p class="mut c">The password set on the main PC for EV Mobile. <span class="si">ප්‍රධාන PC එකේ EV Mobile එකට දාපු password එක</span></p>
   <div id="um">${S.msg?`<div class="msg err">${esc(S.msg)}</div>`:''}</div><form id="uf"><input id="u_pw" type="password" autocomplete="current-password" placeholder="Password">
   <label style="display:flex;gap:8px;align-items:center;font-weight:400"><input type="checkbox" id="u_keep" checked style="width:auto"> Keep me logged in on this phone</label>
