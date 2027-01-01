@@ -61,7 +61,7 @@ ol li{margin:6px 0}
 /* ================= EV Mobile – the owner's phone for Elegant Vision Manager =================
    Reads what the main PC writes for the phone (EV_Mobile.json, encrypted) from Google Drive, and sends entries
    (with a slip photo) back to the main PC the same way the Manager PC does (EV_Inbox_<phone>.json). */
-const APPV='2027-01-01b';
+const APPV='2027-01-01c';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const rs=n=>'Rs. '+Math.round(Number(n)||0).toLocaleString('en-LK');
@@ -168,7 +168,7 @@ function navHtml(){const t=S.tab,w=opsGet().length;const b=(k,i,l,cls='')=>`<but
   return `<nav>${b('home','home','Today')}${b('jobs','jobs','Jobs')}${b('add','plus','Add','add')}${b('owe','owe','Owe us')}${b('wait','clock','Sent'+(w?' ('+w+')':''))}</nav>`}
 function render(){const A=$('#app');
   if(!S.cfg.clientId){A.innerHTML=setupHtml();bindSetup();return}
-  if(S.needSignin||(!S.data&&!S.need&&!S.busy&&!S.msg&&!S.token&&!ls.get('evm_tok',null))){A.innerHTML=signinHtml();$('#gs').onclick=signin;bindSettingsLink();return}
+  if(S.needSignin||(!S.data&&!S.need&&!S.busy&&!S.msg&&!S.token&&!ls.get('evm_tok',null))){A.innerHTML=signinHtml();$('#gs').onclick=()=>{S.token=null;ls.set('evm_tok',null);S.folder=null};bindSettingsLink();return}
   if(S.need){A.innerHTML=unlockHtml();bindUnlock();return}
   if(!S.data){A.innerHTML=`<div class="lock"><img src="${LOGO}" alt=""><p class="c">${S.busy?'Loading the main PC data…<span class="si">දත්ත ලබා ගනිමින්…</span>':''}</p>${S.msg?`<div class="msg err">${esc(S.msg)}</div><button class="btn" id="again">Try again</button><button class="btn sec" id="sw2">Use a different Google account</button><button class="btn sec" id="set2">Settings</button>`:''}</div>`;
     if($('#again'))$('#again').onclick=()=>refresh();if($('#sw2'))$('#sw2').onclick=switchAccount;if($('#set2'))$('#set2').onclick=()=>{S.cfg.clientId='';render()};return}
@@ -248,9 +248,9 @@ function bindSetup(){$('#s_save').onclick=()=>{const c=$('#s_cid').value.trim();
   S.cfg={...S.cfg,clientId:c,folder:$('#s_fold').value.trim()||'EV Admin Backup'};ls.set('evm_cfg',S.cfg);S.folder=null;S.needSignin=1;render()}}
 function alert2bad(m){let e=$('#lockmsg');if(!e){e=document.createElement('div');e.id='lockmsg';e.className='msg err';$('.lock').prepend(e)}e.textContent=m}
 function signinHtml(){return `<div class="lock"><img src="${LOGO}" alt=""><h2 class="c">Connect to Google Drive</h2><p class="mut c">The main PC’s figures come from your Google Drive. <span class="si">ඔබේ Google Drive එකට connect වෙන්න</span></p>
-  <div id="sm">${S.msg?`<div class="msg err">${esc(S.msg)}</div>`:''}</div><button class="btn" id="gs">Sign in with Google</button>
+  <div id="sm">${S.msg?`<div class="msg err">${esc(S.msg)}</div>`:''}</div><a class="btn" id="gs" href="${esc(S.cfg.clientId?authUrl(S.cfg.signed?'select_account':'select_account consent'):'#')}" style="text-align:center;text-decoration:none;box-sizing:border-box">Sign in with Google</a>
   <p class="mut c" style="margin-top:12px">Google will show your accounts – choose the one that owns the <b>${esc(S.cfg.folder||'EV Admin Backup')}</b> folder. If it is not in the list, tap <b>Use another account</b>.<span class="si">Drive folder එක තියෙන Google account එක තෝරන්න. List එකේ නැත්නම් "Use another account".</span></p>
-  <button class="btn sec" id="set3">Settings</button></div>`}
+  <button class="btn sec" id="set3">Settings</button><p class="mut c" style="font-size:12px;margin-top:14px">EV Mobile ${APPV}</p></div>`}
 function bindSettingsLink(){const b=$('#set3');if(b)b.onclick=()=>{S.cfg.clientId='';render()}}
 async function whoAmI(){try{const r=await gfetch('https://www.googleapis.com/drive/v3/about?fields=user(emailAddress,displayName)');const j=await r.json();S.cfg.email=(j.user&&j.user.emailAddress)||'';ls.set('evm_cfg',S.cfg)}catch(e){}}
 async function signin(){S.msg='';S.token=null;ls.set('evm_tok',null);S.folder=null;try{await getToken(true)}catch(e){S.msg=e.message;render()}}
