@@ -61,7 +61,7 @@ ol li{margin:6px 0}
 /* ================= EV Mobile – the owner's phone for Elegant Vision Manager =================
    Reads what the main PC writes for the phone (EV_Mobile.json, encrypted) from Google Drive, and sends entries
    (with a slip photo) back to the main PC the same way the Manager PC does (EV_Inbox_<phone>.json). */
-const APPV='2027-01-01d';
+const APPV='2027-01-01e';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const rs=n=>'Rs. '+Math.round(Number(n)||0).toLocaleString('en-LK');
@@ -154,7 +154,8 @@ async function refresh(quiet){if(S.busy)return;S.busy=1;if(!quiet){S.msg='';rend
 async function sendQueue(){const Q=(await iget('queue'))||[];if(!Q.length&&!S.dirty)return;const fid=await folderId();
   for(const q of Q.slice()){ /* photo first, then the entry */
     if(q.photo&&!q.photoSent){const ph=await subFolder(fid,'EV_Phone_photos');await writeFile(ph,q.rec.photo,q.photo,'image/jpeg');q.photoSent=1;await iput('queue',Q)}
-    const L=opsGet();if(!L.some(x=>x.id===q.rec.id))L.push({k:'txns',id:q.rec.id,at:q.at,rec:q.rec,add:1,s:opsSeq(),w:q.w});opsPut(L);
+    const L=opsGet();if(q.sup&&!L.some(x=>x.id===q.sup.id))L.push({k:'suppliers',id:q.sup.id,at:q.at,rec:q.sup,add:1,s:opsSeq(),w:'New supplier · '+q.sup.name});
+    if(!L.some(x=>x.id===q.rec.id))L.push({k:'txns',id:q.rec.id,at:q.at,rec:q.rec,add:1,s:opsSeq(),w:q.w});opsPut(L);
     Q.splice(Q.indexOf(q),1);await iput('queue',Q)}
   const txt=await encText(JSON.stringify({app:'EV-Inbox',v:1,pc:PC,name:'EV Mobile',at:new Date().toISOString(),ops:opsGet().map(({w,...o})=>o)}));
   await writeFile(fid,'EV_Inbox_'+PC+'.json',txt,'application/json');S.dirty=0;S.sentAt=Date.now()}
@@ -210,19 +211,26 @@ function addHtml(){if(!F)return `<h2>What happened? <span class="si">මොක�
     <label>Amount (Rs.) <span class="si">මුදල</span></label><input id="f_amt" class="amt" inputmode="decimal" placeholder="0" value="${esc(F.amount||'')}">
     <label>Paid by <span class="si">ගෙව්වේ කොහොමද</span></label><div class="seg" id="f_m">${['Cash','Bank transfer','Card','Cheque'].map(m=>`<button data-m="${m}" class="${F.method===m?'on':''}">${m==='Bank transfer'?'Bank':m}</button>`).join('')}</div>
     ${F.kind==='job_payment'?`<label>Job <span class="si">ජොබ් එක</span></label><select id="f_job"><option value="">Choose the job…</option>${jobOpts}</select>`:''}
-    ${F.kind==='supplier_pay'?`<label>Supplier <span class="si">supplier</span></label><select id="f_party"><option value="">Choose…</option>${d.sup.map(s=>`<option value="${esc(s.name)}" ${F.party===s.name?'selected':''}>${esc(s.name)} · we owe ${rs(s.owed)}</option>`).join('')}${d.supNames.filter(n=>!d.sup.some(s=>s.name===n)).map(n=>`<option ${F.party===n?'selected':''}>${esc(n)}</option>`).join('')}</select>`:''}
+    ${F.kind==='supplier_pay'?`<label>Supplier <span class="si">supplier</span></label>${supPick(true)}`:''}
     ${F.kind==='expense'?`<label>What for? <span class="si">මොකටද (උදා: diesel, flex roll)</span></label><input id="f_desc" value="${esc(F.desc||'')}" placeholder="e.g. Diesel for the lorry">
       <label>Type of cost <span class="si">වියදම් වර්ගය</span></label><select id="f_cat"><option value="">Choose…</option>${d.cats.map(c=>`<option ${F.category===c?'selected':''}>${esc(c)}</option>`).join('')}</select>
-      <label>Shop / paid to <span class="si">කඩේ / කාටද</span></label><input id="f_party" list="sups" value="${esc(F.party||'')}"><datalist id="sups">${d.supNames.map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
+      <label>Shop / supplier <span class="si">කඩේ / supplier (අවශ්‍ය නම්)</span></label>${supPick(false)}
       <label>For a job? (optional) <span class="si">ජොබ් එකකට නම් (අවශ්‍ය නම්)</span></label><select id="f_jobref"><option value="">—</option>${allJobs}</select>`:''}
     <label>Note <span class="si">සටහන (අවශ්‍ය නම්)</span></label><input id="f_note" value="${esc(F.note||'')}">
     <label>Date</label><input id="f_date" type="date" value="${esc(F.date||today())}">
     <button class="btn" id="send">Send to the main PC</button><button class="btn sec" id="cancel">Cancel</button></div>`}
+function supPick(req){const d=S.data,names=[...new Set([...d.sup.map(s=>s.name),...d.supNames,...(ls.get('evm_newsup',[]))])];const owed=n=>{const x=d.sup.find(s=>s.name===n);return x?` · we owe ${rs(x.owed)}`:''};
+  return `<select id="f_party"><option value="">${req?'Choose…':'—'}</option><option value="__new" ${F.party==='__new'?'selected':''}>➕ New supplier / shop…</option>${names.map(n=>`<option value="${esc(n)}" ${F.party===n?'selected':''}>${esc(n)}${owed(n)}</option>`).join('')}</select>
+  ${F.party==='__new'?`<div class="card" style="margin:8px 0 0;background:#f7faf7"><label style="margin-top:0">New supplier name <span class="si">අලුත් supplier ගේ නම</span></label><input id="f_nsname" value="${esc(F.nsName||'')}" placeholder="e.g. Perera Hardware">
+    <label>Phone (optional) <span class="si">දුරකථන අංකය</span></label><input id="f_nsphone" type="tel" inputmode="tel" value="${esc(F.nsPhone||'')}" placeholder="07X XXX XXXX"><p class="mut" style="margin:6px 0 0">Added to the main PC’s supplier list too.</p></div>`:''}`}
 function readForm(){const v=id=>{const e=$(id);return e?e.value.trim():''};F.amount=v('#f_amt').replace(/,/g,'');F.date=v('#f_date')||today();F.note=v('#f_note');
-  if($('#f_job'))F.jobNo=v('#f_job');if($('#f_party'))F.party=v('#f_party');if($('#f_desc'))F.desc=v('#f_desc');if($('#f_cat'))F.category=v('#f_cat');if($('#f_jobref'))F.jobNo=v('#f_jobref')}
+  if($('#f_job'))F.jobNo=v('#f_job');if($('#f_party'))F.party=v('#f_party');if($('#f_nsname'))F.nsName=v('#f_nsname');if($('#f_nsphone'))F.nsPhone=v('#f_nsphone');if($('#f_desc'))F.desc=v('#f_desc');if($('#f_cat'))F.category=v('#f_cat');if($('#f_jobref'))F.jobNo=v('#f_jobref')}
 async function sendEntry(){readForm();const a=Number(F.amount);
   if(!(a>0))return alert2('Enter the amount.');if(!F.method)return alert2('Choose how it was paid.');
   if(F.kind==='job_payment'&&!F.jobNo)return alert2('Choose the job.');if(F.kind==='supplier_pay'&&!F.party)return alert2('Choose the supplier.');
+  let sup=null;if(F.party==='__new'){const nm=(F.nsName||'').trim();if(!nm)return alert2('Write the new supplier’s name.');
+    const have=[...S.data.sup.map(s=>s.name),...S.data.supNames].find(n=>n.toLowerCase()===nm.toLowerCase());
+    if(have)F.party=have;else{sup={id:'sup'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),name:nm};if(F.nsPhone)sup.phone=F.nsPhone;F.party=nm;ls.set('evm_newsup',[...new Set([...ls.get('evm_newsup',[]),nm])])}}
   if(F.kind==='expense'&&!F.desc)return alert2('Write what it was for.');if(F.kind==='expense'&&!F.category)return alert2('Choose the type of cost.');
   const id='mob'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
   const rec={id,date:F.date,kind:F.kind,amount:a,method:F.method,enteredBy:'EV Mobile (phone)',fromPhone:1};
@@ -231,7 +239,7 @@ async function sendEntry(){readForm();const a=Number(F.amount);
   if(F.kind==='expense'){rec.desc=F.desc+(F.note?' – '+F.note:'');rec.category=F.category;if(F.party)rec.party=F.party;if(F.jobNo)rec.jobNo=F.jobNo;rec.receipt=F.blob?'Y':'N'}
   if(F.blob)rec.photo=id+'.jpg';
   const w=`${(TYPES.find(x=>x[0]===F.kind)||[])[2]} · ${rec.party||rec.desc||''} · ${rs(a)}`;
-  const Q=(await iget('queue'))||[];Q.push({at:Date.now(),rec,photo:F.blob||null,w});await iput('queue',Q);
+  const Q=(await iget('queue'))||[];Q.push({at:Date.now(),rec,photo:F.blob||null,w,sup});await iput('queue',Q);
   $('#send').disabled=true;$('#send').textContent='Sending…';
   try{await sendQueue();S.flash='✓ Sent to the main PC – it is added there by itself.<span class="si">ප්‍රධාන PC එකට යැව්වා</span>'}
   catch(e){S.flash='Saved on this phone – it will be sent when the internet is back.<span class="si">internet ආවම යනවා</span>';if(e.signin)S.needSignin=1}
@@ -269,6 +277,7 @@ function bindMain(){$('#rf').onclick=()=>refresh();document.querySelectorAll('na
   const oq=$('#oq');if(oq)oq.oninput=()=>{S.oq=oq.value;const p=oq.selectionStart;render();const n=$('#oq');n.focus();n.setSelectionRange(p,p)};
   document.querySelectorAll('[data-type]').forEach(b=>b.onclick=()=>{F={kind:b.dataset.type,method:'Cash',date:today()};render()});
   const phf=$('#phf');if(phf)phf.onchange=async()=>{const f=phf.files[0];if(!f)return;readForm();try{const b=await shrink(f);if(F.url)URL.revokeObjectURL(F.url);F.blob=b;F.url=URL.createObjectURL(b)}catch(e){S.msg=e.message}render()};
+  const fp=$('#f_party');if(fp&&fp.tagName==='SELECT')fp.onchange=()=>{readForm();render()};
   document.querySelectorAll('#f_m [data-m]').forEach(b=>b.onclick=e=>{e.preventDefault();readForm();F.method=b.dataset.m;render()});
   const sd=$('#send');if(sd)sd.onclick=e=>{e.preventDefault();sendEntry()};const cc=$('#cancel');if(cc)cc.onclick=e=>{e.preventDefault();if(F&&F.url)URL.revokeObjectURL(F.url);F=null;render()};
   const lo=$('#lo');if(lo)lo.onclick=async()=>{await iput('key',undefined);S.key=null;S.data=null;ls.set('evm_tok',null);S.token=null;S.needSignin=1;render()};

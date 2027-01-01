@@ -1,5 +1,5 @@
 /* EV Mobile: keeps the app itself on the phone so it opens without internet (data still needs internet) */
-const C='evm-2027-01-01d';const FILES=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png'];
+const C='evm-2027-01-01e';const FILES=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(u.origin!==location.origin||e.request.method!=='GET')return;
