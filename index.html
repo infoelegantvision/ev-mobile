@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>EV Mobile</title>
+<meta name="theme-color" content="#1f5c3a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<style>
+:root{--g:#1f5c3a;--g2:#2e7d4f;--sage:#9aab9c;--bg:#f4f6f3;--card:#fff;--ink:#17231c;--mut:#6b7a70;--bad:#c62828;--warn:#b26a00;--line:#e3e8e2}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Sinhala",sans-serif;-webkit-tap-highlight-color:transparent}
+body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+header{background:var(--g);color:#fff;padding:calc(12px + env(safe-area-inset-top)) 16px 14px;position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px}
+header img{width:34px;height:34px;border-radius:8px;background:#fff}
+header h1{font-size:18px;margin:0;flex:1;line-height:1.2}header small{display:block;font-weight:400;opacity:.8;font-size:12.5px}
+header button{background:rgba(255,255,255,.15);color:#fff;border:0;border-radius:10px;padding:8px 10px;font:inherit;font-size:14px}
+main{padding:14px;max-width:640px;margin:0 auto}
+.card{background:var(--card);border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 1px 2px rgba(0,0,0,.05);border:1px solid var(--line)}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
+.kpi .l{font-size:12.5px;color:var(--mut)}.kpi .v{font-size:21px;font-weight:700;margin-top:2px}.kpi .s{font-size:12.5px;color:var(--mut)}
+.kpi.big{grid-column:1/-1;background:var(--g);color:#fff;border:0}.kpi.big .l,.kpi.big .s{color:#d7e8dc}.kpi.big .v{font-size:30px}
+.neg{color:var(--bad)}.kpi.big .neg{color:#ffd0c8}
+h2{font-size:16px;margin:4px 0 10px}.si{display:block;font-size:12.5px;color:var(--mut)}
+.row{display:flex;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}.row:first-of-type{border-top:0}
+.row .t{flex:1}.row .t b{display:block;font-weight:600}.row .t span{font-size:13px;color:var(--mut)}.row .a{font-weight:700;white-space:nowrap;text-align:right}
+.tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:99px;background:#e8f1ea;color:var(--g)}.tag.w{background:#fff3e0;color:var(--warn)}.tag.b{background:#fdecea;color:var(--bad)}
+nav{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);padding-bottom:env(safe-area-inset-bottom);z-index:6}
+nav button{background:none;border:0;font:inherit;font-size:11.5px;color:var(--mut);padding:8px 2px 9px;display:flex;flex-direction:column;align-items:center;gap:2px}
+nav button svg{width:24px;height:24px}nav button.on{color:var(--g);font-weight:600}
+nav button.add span.c{background:var(--g);color:#fff;border-radius:50%;width:46px;height:46px;display:grid;place-items:center;margin-top:-20px;box-shadow:0 4px 12px rgba(31,92,58,.35)}
+.btn{display:block;width:100%;border:0;border-radius:12px;background:var(--g);color:#fff;font:inherit;font-weight:600;padding:14px;font-size:16px;margin-top:10px}
+.btn.sec{background:#e8efe9;color:var(--g)}.btn:disabled{opacity:.5}
+label{display:block;margin:12px 0 4px;font-weight:600;font-size:14.5px}
+input,select,textarea{width:100%;font:inherit;font-size:16px;padding:12px;border:1px solid #cfd8d0;border-radius:10px;background:#fff;color:var(--ink)}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--g2);border-color:transparent}
+.amt{font-size:28px;font-weight:700;text-align:right}
+.seg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.seg button{border:1px solid #cfd8d0;background:#fff;border-radius:10px;padding:10px 4px;font:inherit;font-size:14px}.seg button.on{background:var(--g);color:#fff;border-color:var(--g)}
+.types{display:grid;gap:10px}.types button{display:flex;gap:12px;align-items:center;text-align:left;border:1px solid var(--line);background:#fff;border-radius:14px;padding:14px;font:inherit}
+.types button b{display:block}.types button span{font-size:13px;color:var(--mut)}.types .ic{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:#e8f1ea;color:var(--g);flex:none}
+.photo{border:2px dashed #b9c6bb;border-radius:14px;padding:18px;text-align:center;color:var(--mut);background:#fafcfa;position:relative}
+.photo img{max-width:100%;max-height:260px;border-radius:10px;display:block;margin:0 auto}
+.photo input{position:absolute;inset:0;opacity:0}
+.msg{padding:12px;border-radius:12px;margin-bottom:12px;font-size:14.5px}.msg.err{background:#fdecea;color:var(--bad)}.msg.ok{background:#e8f1ea;color:var(--g)}.msg.inf{background:#eef3fb;color:#24508f}
+.mut{color:var(--mut);font-size:13.5px}.c{text-align:center}
+.lock{max-width:420px;margin:8vh auto 0;padding:0 18px}.lock img{width:72px;height:72px;border-radius:16px;display:block;margin:0 auto 10px;background:#fff}
+.sticky{position:sticky;top:64px;background:var(--bg);padding:4px 0 8px;z-index:3}
+details summary{cursor:pointer;color:var(--g);font-weight:600;margin-top:12px}
+ol li{margin:6px 0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+</head>
+<body>
+<div id="app"></div>
+<script>
+{
+/* ================= EV Mobile – the owner's phone for Elegant Vision Manager =================
+   Reads what the main PC writes for the phone (EV_Mobile.json, encrypted) from Google Drive, and sends entries
+   (with a slip photo) back to the main PC the same way the Manager PC does (EV_Inbox_<phone>.json). */
+const APPV='2026-12-30';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rs=n=>'Rs. '+Math.round(Number(n)||0).toLocaleString('en-LK');
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const fd=s=>{if(!s)return '';const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('en-GB',{day:'2-digit',month:'short'})};
+const ls={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const IC={home:'<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',jobs:'<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',owe:'<circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6"/><path d="M17 11h5M19.5 8.5v5"/>',plus:'<path d="M12 5v14M5 12h14"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',cam:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',out:'<path d="M12 3v14M6 11l6 6 6-6"/><path d="M4 21h16"/>',in:'<path d="M12 21V7M6 13l6-6 6 6"/><path d="M4 3h16"/>',sup:'<path d="M3 9l9-5 9 5v11H3z"/><path d="M9 20v-6h6v6"/>',refresh:'<path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/>'};
+const svg=(n,s)=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ${s?`width="${s}" height="${s}"`:''}>${IC[n]}</svg>`;
+const LOGO='icon-192.png';
+
+/* ---------- crypto: same as the main program ---------- */
+const b64=u=>{let s='';const a=new Uint8Array(u);for(let i=0;i<a.length;i+=0x8000)s+=String.fromCharCode.apply(null,a.subarray(i,i+0x8000));return btoa(s)};
+const ub64=b=>Uint8Array.from(atob(b),c=>c.charCodeAt(0));
+const rnd=n=>{const a=new Uint8Array(n);crypto.getRandomValues(a);return a};
+async function kek(secret,salt){const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(secret),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:150000,hash:'SHA-256'},k,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+async function unwrap(w,secret){const k=await kek(secret,ub64(w.s));return new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:ub64(w.i)},k,ub64(w.c)))}
+async function decText(o,key){return new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:ub64(o.i)},key,ub64(o.c)))}
+async function encText(txt){const i=rnd(12);return JSON.stringify({app:'EV-Enc',v:1,note:'Elegant Vision – encrypted (EV Mobile).',kid:S.kid,w:S.w,i:b64(i),c:b64(await crypto.subtle.encrypt({name:'AES-GCM',iv:i},S.key,new TextEncoder().encode(txt)))})}
+/* the unlocked key may be kept on this phone (it cannot be read out of the phone's key store) */
+function idb(){return new Promise((res,rej)=>{const q=indexedDB.open('ev_mobile',1);q.onupgradeneeded=()=>{q.result.createObjectStore('kv')};q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})}
+async function iget(k){try{const db=await idb();return await new Promise(r=>{const t=db.transaction('kv').objectStore('kv').get(k);t.onsuccess=()=>r(t.result);t.onerror=()=>r(null)})}catch(e){return null}}
+async function iput(k,v){try{const db=await idb();return await new Promise(r=>{const t=db.transaction('kv','readwrite');v===undefined?t.objectStore('kv').delete(k):t.objectStore('kv').put(v,k);t.oncomplete=()=>r(1);t.onerror=()=>r(0)})}catch(e){return 0}}
+
+/* ---------- state ---------- */
+const S={cfg:ls.get('evm_cfg',{}),key:null,kid:'',w:null,data:null,tab:'home',token:null,tokenExp:0,folder:null,msg:'',busy:0};
+const PC=(()=>{let id=ls.get('evm_pc','');if(!id){id='ph'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);ls.set('evm_pc',id)}return id})();
+const opsGet=()=>ls.get('evm_ops',[]),opsPut=L=>ls.set('evm_ops',L);
+function opsSeq(){const n=ls.get('evm_seq',0)+1;ls.set('evm_seq',n);return n}
+
+/* ---------- Google sign-in + Drive ---------- */
+let tokenClient=null,tokenWait=null;
+function gisReady(){return !!(window.google&&google.accounts&&google.accounts.oauth2)}
+function getToken(interactive){return new Promise((res,rej)=>{
+  if(S.token&&Date.now()<S.tokenExp-60000)return res(S.token);
+  const tk=ls.get('evm_tok',null);if(tk&&Date.now()<tk.exp-60000){S.token=tk.t;S.tokenExp=tk.exp;return res(S.token)}
+  if(!gisReady())return rej(new Error('Google sign-in is still loading – check the internet and try again.'));
+  if(!S.cfg.clientId)return rej(new Error('No Google client ID yet.'));
+  if(!tokenClient)tokenClient=google.accounts.oauth2.initTokenClient({client_id:S.cfg.clientId,scope:'https://www.googleapis.com/auth/drive',callback:()=>{}});
+  tokenClient.callback=r=>{if(r&&r.access_token){S.token=r.access_token;S.tokenExp=Date.now()+(Number(r.expires_in)||3600)*1000;ls.set('evm_tok',{t:S.token,exp:S.tokenExp});res(S.token)}else rej(new Error((r&&r.error)||'Google sign-in was not completed.'))};
+  tokenClient.error_callback=e=>rej(new Error((e&&e.type)==='popup_closed'?'Google sign-in window was closed.':'Google sign-in did not work ('+((e&&e.type)||'error')+').'));
+  try{tokenClient.requestAccessToken({prompt:interactive?(S.cfg.signed?'':'consent'):'',login_hint:S.cfg.email||undefined})}catch(e){rej(e)}})}
+async function gfetch(url,opt={},retry){const t=await getToken(false).catch(()=>null);if(!t)throw Object.assign(new Error('signin'),{signin:1});
+  const r=await fetch(url,Object.assign({},opt,{headers:Object.assign({Authorization:'Bearer '+t},opt.headers||{})}));
+  if(r.status===401&&!retry){S.token=null;ls.set('evm_tok',null);throw Object.assign(new Error('signin'),{signin:1})}
+  if(!r.ok){let m='';try{m=(await r.json()).error.message}catch(e){}throw new Error('Google Drive: '+(m||r.status))}return r}
+const DRV='https://www.googleapis.com/drive/v3/files',UPL='https://www.googleapis.com/upload/drive/v3/files';
+async function gq(q){const r=await gfetch(DRV+'?q='+encodeURIComponent(q)+'&fields=files(id,name,modifiedTime,size)&orderBy=modifiedTime%20desc&pageSize=50&supportsAllDrives=true&includeItemsFromAllDrives=true');return (await r.json()).files||[]}
+const qs=s=>String(s).replace(/\\/g,'\\\\').replace(/'/g,"\\'");
+async function folderId(){if(S.folder)return S.folder;const n=S.cfg.folder||'EV Admin Backup';
+  const L=await gq(`name='${qs(n)}' and mimeType='application/vnd.google-apps.folder' and trashed=false`);
+  if(!L.length)throw new Error(`The Google Drive folder “${n}” was not found. Check its name in Settings below.`);
+  for(const f of L){const x=await gq(`'${f.id}' in parents and name='EV_Mobile.json' and trashed=false`);if(x.length){S.folder=f.id;return f.id}}
+  S.folder=L[0].id;return S.folder}
+async function findFile(parent,name){const L=await gq(`'${parent}' in parents and name='${qs(name)}' and trashed=false`);return L[0]||null}
+async function readFile(id){const r=await gfetch(DRV+'/'+id+'?alt=media&supportsAllDrives=true');return await r.text()}
+async function writeFile(parent,name,body,mime){const ex=await findFile(parent,name);
+  if(ex){await gfetch(UPL+'/'+ex.id+'?uploadType=media&supportsAllDrives=true',{method:'PATCH',headers:{'Content-Type':mime||'application/json'},body});return ex.id}
+  const fd=new FormData();fd.append('metadata',new Blob([JSON.stringify({name,parents:[parent]})],{type:'application/json'}));fd.append('file',body instanceof Blob?body:new Blob([body],{type:mime||'application/json'}));
+  const r=await gfetch(UPL+'?uploadType=multipart&supportsAllDrives=true&fields=id',{method:'POST',body:fd});return (await r.json()).id}
+async function subFolder(parent,name){const L=await gq(`'${parent}' in parents and name='${qs(name)}' and mimeType='application/vnd.google-apps.folder' and trashed=false`);if(L.length)return L[0].id;
+  const r=await gfetch(DRV+'?supportsAllDrives=true&fields=id',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,mimeType:'application/vnd.google-apps.folder',parents:[parent]})});return (await r.json()).id}
+
+/* ---------- load the main PC's figures ---------- */
+async function loadData(){const fid=await folderId();const f=await findFile(fid,'EV_Mobile.json');
+  if(!f)throw new Error('The main PC has not sent anything for the phone yet. On the main PC: Settings & Backup → EV Mobile → Set up EV Mobile.');
+  const txt=await readFile(f.id);const o=JSON.parse(txt);if(o.app!=='EV-Enc')throw new Error('Unexpected file from the main PC.');
+  return o}
+async function openWith(o,pw){if(!o.w||!o.w.m)throw new Error('The phone is not set up on the main PC yet (Settings & Backup → EV Mobile).');
+  let raw;try{raw=await unwrap(o.w.m,pw)}catch(e){throw new Error('Wrong phone password.')}
+  const key=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['encrypt','decrypt']);raw.fill(0);return key}
+async function refresh(quiet){if(S.busy)return;S.busy=1;if(!quiet){S.msg='';render()}
+  try{const o=await loadData();
+    if(!S.key||S.kid!==o.kid){const k=await iget('key');if(k&&k.kid===o.kid){S.key=k.key}else{S.need=o;S.busy=0;render();return}}
+    S.kid=o.kid;S.w=o.w;S.data=JSON.parse(await decText(o,S.key));S.loaded=Date.now();
+    const ack=(S.data.inbox||{})[PC]||0;const L=opsGet();const keep=L.filter(x=>x.s>ack);if(keep.length!==L.length){opsPut(keep);(ls.get('evm_done',[])).length;const done=ls.get('evm_done',[]).concat(L.filter(x=>x.s<=ack).map(x=>({at:Date.now(),w:x.w}))).slice(-30);ls.set('evm_done',done)}
+    S.msg='';await sendQueue()}
+  catch(e){if(e.signin){S.needSignin=1}else S.msg=e.message||String(e)}
+  finally{S.busy=0;render()}}
+
+/* ---------- send entries ---------- */
+async function sendQueue(){const Q=(await iget('queue'))||[];if(!Q.length&&!S.dirty)return;const fid=await folderId();
+  for(const q of Q.slice()){ /* photo first, then the entry */
+    if(q.photo&&!q.photoSent){const ph=await subFolder(fid,'EV_Phone_photos');await writeFile(ph,q.rec.photo,q.photo,'image/jpeg');q.photoSent=1;await iput('queue',Q)}
+    const L=opsGet();if(!L.some(x=>x.id===q.rec.id))L.push({k:'txns',id:q.rec.id,at:q.at,rec:q.rec,add:1,s:opsSeq(),w:q.w});opsPut(L);
+    Q.splice(Q.indexOf(q),1);await iput('queue',Q)}
+  const txt=await encText(JSON.stringify({app:'EV-Inbox',v:1,pc:PC,name:'EV Mobile',at:new Date().toISOString(),ops:opsGet().map(({w,...o})=>o)}));
+  await writeFile(fid,'EV_Inbox_'+PC+'.json',txt,'application/json');S.dirty=0;S.sentAt=Date.now()}
+
+/* ---------- photo: make it small enough to send quickly ---------- */
+function shrink(file){return new Promise((res,rej)=>{const img=new Image(),u=URL.createObjectURL(file);img.onload=()=>{const m=1600,s=Math.min(1,m/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?res(b):rej(new Error('photo')),'image/jpeg',.8)};img.onerror=()=>rej(new Error('Could not read the photo.'));img.src=u})}
+
+/* ================= screens ================= */
+function headerHtml(){const d=S.data;return `<header><img src="${LOGO}" alt=""><h1>${esc(d?d.company:'Elegant Vision')}<small>${d?'Main PC data '+new Date(d.at).toLocaleString([],{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}):'EV Mobile'}</small></h1><button id="rf" aria-label="Refresh">${svg('refresh',18)}</button></header>`}
+function navHtml(){const t=S.tab,w=opsGet().length;const b=(k,i,l,cls='')=>`<button data-tab="${k}" class="${t===k?'on':''} ${cls}">${cls?`<span class="c">${svg(i,26)}</span>`:svg(i)}${l}</button>`;
+  return `<nav>${b('home','home','Today')}${b('jobs','jobs','Jobs')}${b('add','plus','Add','add')}${b('owe','owe','Owe us')}${b('wait','clock','Sent'+(w?' ('+w+')':''))}</nav>`}
+function render(){const A=$('#app');
+  if(!S.cfg.clientId){A.innerHTML=setupHtml();bindSetup();return}
+  if(S.needSignin||(!S.data&&!S.need&&!S.busy&&!S.msg&&!S.token&&!ls.get('evm_tok',null))){A.innerHTML=signinHtml();$('#gs').onclick=signin;bindSettingsLink();return}
+  if(S.need){A.innerHTML=unlockHtml();bindUnlock();return}
+  if(!S.data){A.innerHTML=`<div class="lock"><img src="${LOGO}" alt=""><p class="c">${S.busy?'Loading the main PC data…<span class="si">දත්ත ලබා ගනිමින්…</span>':''}</p>${S.msg?`<div class="msg err">${esc(S.msg)}</div><button class="btn" id="again">Try again</button><button class="btn sec" id="set2">Settings</button>`:''}</div>`;
+    if($('#again'))$('#again').onclick=()=>refresh();if($('#set2'))$('#set2').onclick=()=>{S.cfg.clientId='';render()};return}
+  A.innerHTML=headerHtml()+`<main>${S.msg?`<div class="msg err">${esc(S.msg)}</div>`:''}${S.flash?`<div class="msg ok">${S.flash}</div>`:''}${({home:homeHtml,jobs:jobsHtml,owe:oweHtml,add:addHtml,wait:waitHtml})[S.tab]()}</main>`+navHtml();
+  S.flash='';bindMain()}
+
+function homeHtml(){const d=S.data,k=d.kpi;
+  return `<div class="kpis"><div class="kpi big"><div class="l">Cash in hand now <span style="opacity:.8">· drawer එකේ</span></div><div class="v ${k.cash<0?'neg':''}">${rs(k.cash)}</div><div class="s">Bank ${rs(k.bank)}</div></div>
+    <div class="kpi"><div class="l">Received today</div><div class="v">${rs(k.inToday)}</div><div class="s">අද ලැබුණු</div></div>
+    <div class="kpi"><div class="l">Paid out today</div><div class="v">${rs(k.outToday)}</div><div class="s">අද ගෙවූ</div></div>
+    <div class="kpi"><div class="l">Customers owe us</div><div class="v">${rs(k.owed)}</div><div class="s">ලැබෙන්න තියෙන</div></div>
+    <div class="kpi"><div class="l">We owe suppliers</div><div class="v">${rs(k.weOwe)}</div><div class="s">ගෙවන්න තියෙන</div></div>
+    <div class="kpi"><div class="l">Open jobs</div><div class="v">${k.openJobs}</div><div class="s ${k.late?'neg':''}">${k.late} late</div></div>
+    <div class="kpi"><div class="l">Quotes waiting</div><div class="v">${k.quotes}</div><div class="s">${rs(k.quotesAmt)}</div></div></div>
+  ${k.petty?`<div class="card"><h2>Petty cash to approve · ${k.petty} <span class="si">approve කරන්න තියෙන petty cash – ප්‍රධාන PC එකෙන්</span></h2>${d.petty.slice(0,8).map(p=>`<div class="row"><div class="t"><b>${esc(p.desc||'—')}</b><span>${fd(p.date)}${p.by?' · '+esc(p.by):''}</span></div><div class="a">${rs(p.amt)}</div></div>`).join('')}</div>`:''}
+  <div class="card"><h2>Due today, tomorrow &amp; late <span class="si">අද/හෙට දෙන්න තියෙන jobs</span></h2>${d.due.length?d.due.map(j=>`<div class="row"><div class="t"><b>${esc(j.no)} · ${esc(j.cust)}</b><span>${esc(j.title)} · due ${fd(j.due)} ${j.due<today()?'<span class="tag b">late</span>':''}</span></div><div class="a">${j.bal>0?rs(j.bal):'<span class="tag">paid</span>'}</div></div>`).join(''):'<p class="mut">Nothing due.</p>'}</div>
+  <div class="card"><h2>Latest money entries <span class="si">අන්තිම entries</span></h2>${d.recent.slice(0,15).map(x=>`<div class="row"><div class="t"><b>${esc(x.party||x.label)}</b><span>${fd(x.date)} · ${esc(x.desc||x.label)}${x.job?' · '+esc(x.job):''}${x.phone?' · 📱':''}</span></div><div class="a ${x.dir==='out'?'neg':''}">${x.dir==='out'?'−':x.dir==='in'?'+':''}${rs(x.amt)}</div></div>`).join('')}</div>`}
+function jobsHtml(){const d=S.data,q=(S.jq||'').toLowerCase();const L=d.jobs.filter(j=>!q||(j.no+' '+j.cust+' '+j.title).toLowerCase().includes(q));
+  return `<div class="sticky"><input id="jq" placeholder="Search job, customer…" value="${esc(S.jq||'')}"></div><div class="card">${L.slice(0,150).map(j=>`<div class="row"><div class="t"><b>${esc(j.no)} · ${esc(j.cust)}</b><span>${esc(j.title)} · ${esc(j.status)} · total ${rs(j.total)}</span></div><div class="a">${j.bal>0?rs(j.bal):'<span class="tag">paid</span>'}</div></div>`).join('')||'<p class="mut">No jobs.</p>'}</div>`}
+function oweHtml(){const d=S.data,q=(S.oq||'').toLowerCase();const L=d.owe.filter(c=>!q||c.name.toLowerCase().includes(q));
+  return `<div class="sticky"><input id="oq" placeholder="Search customer…" value="${esc(S.oq||'')}"></div><div class="card"><h2>Customers owe us · ${rs(d.kpi.owed)}</h2>${L.map(c=>`<div class="row"><div class="t"><b>${esc(c.name)}</b><span>${c.jobs} job${c.jobs>1?'s':''}${c.phone?' · '+esc(c.phone):''}</span></div><div class="a">${rs(c.amt)}</div></div>`).join('')||'<p class="mut">Nobody owes anything.</p>'}</div>
+  ${d.sup.length?`<div class="card"><h2>We owe suppliers · ${rs(d.kpi.weOwe)}</h2>${d.sup.slice(0,60).map(s=>`<div class="row"><div class="t"><b>${esc(s.name)}</b></div><div class="a">${rs(s.owed)}</div></div>`).join('')}</div>`:''}`}
+function waitHtml(){const L=opsGet().slice().reverse(),done=ls.get('evm_done',[]).slice().reverse(),Q=S.queueN||0;
+  return `<div class="card"><h2>Waiting for the main PC <span class="si">ප්‍රධාන PC එකට යවපු, තාම එකතු නොවුණ</span></h2>${L.length?L.map(o=>`<div class="row"><div class="t"><b>${esc(o.w||'Entry')}</b><span>${new Date(o.at).toLocaleString([],{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})}${o.rec&&o.rec.photo?' · 📷':''}</span></div><div class="a"><span class="tag w">waiting</span></div></div>`).join(''):'<p class="mut">Nothing waiting – everything has been added on the main PC.</p>'}
+  ${Q?`<p class="msg inf">${Q} entr${Q>1?'ies are':'y is'} still on this phone (no internet) – sent automatically when online.</p>`:''}</div>
+  ${done.length?`<div class="card"><h2>Added on the main PC ✓</h2>${done.slice(0,15).map(o=>`<div class="row"><div class="t"><b>${esc(o.w||'Entry')}</b></div><div class="a"><span class="tag">added</span></div></div>`).join('')}</div>`:''}
+  <div class="card"><button class="btn sec" id="lo">Log out of EV Mobile</button><button class="btn sec" id="st">Settings</button><p class="mut c">EV Mobile ${APPV} · phone ${esc(PC)}</p></div>`}
+
+/* ---------- add an entry ---------- */
+const TYPES=[['expense','out','Paid a bill / bought something','බිල්පත් / බඩු ගත්තා'],['job_payment','in','Customer paid for a job','ජොබ් එකකට ගෙවීමක් ලැබුණා'],['supplier_pay','sup','Paid a supplier we owed','supplier ට ගෙව්වා']];
+let F=null;
+function addHtml(){if(!F)return `<h2>What happened? <span class="si">මොකක්ද වුණේ?</span></h2><div class="types">${TYPES.map(([k,i,l,si])=>`<button data-type="${k}"><span class="ic">${svg(i)}</span><span><b>${l}</b><span>${si}</span></span></button>`).join('')}</div>`;
+  const d=S.data,t=TYPES.find(x=>x[0]===F.kind);
+  const jobOpts=d.jobs.filter(j=>j.bal>0).map(j=>`<option value="${esc(j.no)}" ${F.jobNo===j.no?'selected':''}>${esc(j.no)} · ${esc(j.cust)} · balance ${rs(j.bal)}</option>`).join('');
+  const allJobs=d.jobs.map(j=>`<option value="${esc(j.no)}" ${F.jobNo===j.no?'selected':''}>${esc(j.no)} · ${esc(j.cust)}</option>`).join('');
+  return `<div class="card"><h2>${esc(t[2])} <span class="si">${t[3]}</span></h2>
+    <div class="photo" id="ph">${F.url?`<img src="${F.url}" alt="slip">`:`${svg('cam',40)}<div><b>Take a photo of the slip / bill</b><span class="si">slip එකේ photo එකක් ගන්න</span></div>`}<input type="file" id="phf" accept="image/*" capture="environment"></div>
+    ${F.url?'<p class="mut c">Tap the photo to take it again</p>':''}
+    <label>Amount (Rs.) <span class="si">මුදල</span></label><input id="f_amt" class="amt" inputmode="decimal" placeholder="0" value="${esc(F.amount||'')}">
+    <label>Paid by <span class="si">ගෙව්වේ කොහොමද</span></label><div class="seg" id="f_m">${['Cash','Bank transfer','Card','Cheque'].map(m=>`<button data-m="${m}" class="${F.method===m?'on':''}">${m==='Bank transfer'?'Bank':m}</button>`).join('')}</div>
+    ${F.kind==='job_payment'?`<label>Job <span class="si">ජොබ් එක</span></label><select id="f_job"><option value="">Choose the job…</option>${jobOpts}</select>`:''}
+    ${F.kind==='supplier_pay'?`<label>Supplier <span class="si">supplier</span></label><select id="f_party"><option value="">Choose…</option>${d.sup.map(s=>`<option value="${esc(s.name)}" ${F.party===s.name?'selected':''}>${esc(s.name)} · we owe ${rs(s.owed)}</option>`).join('')}${d.supNames.filter(n=>!d.sup.some(s=>s.name===n)).map(n=>`<option ${F.party===n?'selected':''}>${esc(n)}</option>`).join('')}</select>`:''}
+    ${F.kind==='expense'?`<label>What for? <span class="si">මොකටද (උදා: diesel, flex roll)</span></label><input id="f_desc" value="${esc(F.desc||'')}" placeholder="e.g. Diesel for the lorry">
+      <label>Type of cost <span class="si">වියදම් වර්ගය</span></label><select id="f_cat"><option value="">Choose…</option>${d.cats.map(c=>`<option ${F.category===c?'selected':''}>${esc(c)}</option>`).join('')}</select>
+      <label>Shop / paid to <span class="si">කඩේ / කාටද</span></label><input id="f_party" list="sups" value="${esc(F.party||'')}"><datalist id="sups">${d.supNames.map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
+      <label>For a job? (optional) <span class="si">ජොබ් එකකට නම් (අවශ්‍ය නම්)</span></label><select id="f_jobref"><option value="">—</option>${allJobs}</select>`:''}
+    <label>Note <span class="si">සටහන (අවශ්‍ය නම්)</span></label><input id="f_note" value="${esc(F.note||'')}">
+    <label>Date</label><input id="f_date" type="date" value="${esc(F.date||today())}">
+    <button class="btn" id="send">Send to the main PC</button><button class="btn sec" id="cancel">Cancel</button></div>`}
+function readForm(){const v=id=>{const e=$(id);return e?e.value.trim():''};F.amount=v('#f_amt').replace(/,/g,'');F.date=v('#f_date')||today();F.note=v('#f_note');
+  if($('#f_job'))F.jobNo=v('#f_job');if($('#f_party'))F.party=v('#f_party');if($('#f_desc'))F.desc=v('#f_desc');if($('#f_cat'))F.category=v('#f_cat');if($('#f_jobref'))F.jobNo=v('#f_jobref')}
+async function sendEntry(){readForm();const a=Number(F.amount);
+  if(!(a>0))return alert2('Enter the amount.');if(!F.method)return alert2('Choose how it was paid.');
+  if(F.kind==='job_payment'&&!F.jobNo)return alert2('Choose the job.');if(F.kind==='supplier_pay'&&!F.party)return alert2('Choose the supplier.');
+  if(F.kind==='expense'&&!F.desc)return alert2('Write what it was for.');if(F.kind==='expense'&&!F.category)return alert2('Choose the type of cost.');
+  const id='mob'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  const rec={id,date:F.date,kind:F.kind,amount:a,method:F.method,enteredBy:'EV Mobile (phone)',fromPhone:1};
+  if(F.kind==='job_payment'){const j=S.data.jobs.find(x=>x.no===F.jobNo);rec.jobNo=F.jobNo;rec.party=j?j.cust:'';rec.desc=F.note||'Payment'}
+  if(F.kind==='supplier_pay'){rec.party=F.party;rec.desc=F.note||'Payment'}
+  if(F.kind==='expense'){rec.desc=F.desc+(F.note?' – '+F.note:'');rec.category=F.category;if(F.party)rec.party=F.party;if(F.jobNo)rec.jobNo=F.jobNo;rec.receipt=F.blob?'Y':'N'}
+  if(F.blob)rec.photo=id+'.jpg';
+  const w=`${(TYPES.find(x=>x[0]===F.kind)||[])[2]} · ${rec.party||rec.desc||''} · ${rs(a)}`;
+  const Q=(await iget('queue'))||[];Q.push({at:Date.now(),rec,photo:F.blob||null,w});await iput('queue',Q);
+  $('#send').disabled=true;$('#send').textContent='Sending…';
+  try{await sendQueue();S.flash='✓ Sent to the main PC – it is added there by itself.<span class="si">ප්‍රධාන PC එකට යැව්වා</span>'}
+  catch(e){S.flash='Saved on this phone – it will be sent when the internet is back.<span class="si">internet ආවම යනවා</span>';if(e.signin)S.needSignin=1}
+  if(F.url)URL.revokeObjectURL(F.url);F=null;S.tab='wait';S.queueN=((await iget('queue'))||[]).length;render()}
+function alert2(m){S.msg=m;render();window.scrollTo(0,0);setTimeout(()=>{S.msg='';},50)}
+
+/* ---------- first-time setup, sign-in, unlock ---------- */
+function setupHtml(){return `<div class="lock"><img src="${LOGO}" alt=""><h2 class="c">EV Mobile – first time setup</h2><p class="mut c">පළමු වතාවට විතරයි</p>
+  <label>Google client ID <span class="si">Google Cloud එකෙන් ගත්ත Client ID එක</span></label><input id="s_cid" value="${esc(S.cfg.clientId||'')}" placeholder="xxxxxxxx.apps.googleusercontent.com">
+  <label>Google Drive folder name <span class="si">ප්‍රධාන PC එකේ backup folder එකේ නම</span></label><input id="s_fold" value="${esc(S.cfg.folder||'EV Admin Backup')}">
+  <label>Your Google email (optional)</label><input id="s_mail" type="email" value="${esc(S.cfg.email||'')}" placeholder="you@gmail.com">
+  <button class="btn" id="s_save">Save</button>
+  <details><summary>Where do I get the client ID?</summary><ol class="mut"><li>Open console.cloud.google.com with the Google account that owns the Drive folder.</li><li>Create a project “EV Mobile”, turn on the <b>Google Drive API</b>.</li><li>OAuth consent screen: External, add your own email as a test user.</li><li>Credentials → Create credentials → OAuth client ID → Web application. Authorized JavaScript origin: <b>${esc(location.origin)}</b></li><li>Copy the Client ID here.</li></ol></details></div>`}
+function bindSetup(){$('#s_save').onclick=()=>{const c=$('#s_cid').value.trim();if(!/\.apps\.googleusercontent\.com$/.test(c)){alert2bad('That does not look like a Google client ID (it ends with .apps.googleusercontent.com).');return}
+  S.cfg={...S.cfg,clientId:c,folder:$('#s_fold').value.trim()||'EV Admin Backup',email:$('#s_mail').value.trim()};ls.set('evm_cfg',S.cfg);tokenClient=null;S.folder=null;S.needSignin=1;render()}}
+function alert2bad(m){let e=$('#lockmsg');if(!e){e=document.createElement('div');e.id='lockmsg';e.className='msg err';$('.lock').prepend(e)}e.textContent=m}
+function signinHtml(){return `<div class="lock"><img src="${LOGO}" alt=""><h2 class="c">Connect to Google Drive</h2><p class="mut c">The main PC’s figures come from your Google Drive. <span class="si">ඔබේ Google Drive එකට connect වෙන්න</span></p>
+  <div id="sm">${S.msg?`<div class="msg err">${esc(S.msg)}</div>`:''}</div><button class="btn" id="gs">Sign in with Google</button><button class="btn sec" id="set3">Settings</button></div>`}
+function bindSettingsLink(){const b=$('#set3');if(b)b.onclick=()=>{S.cfg.clientId='';render()}}
+async function signin(){S.msg='';try{await getToken(true);S.cfg.signed=1;ls.set('evm_cfg',S.cfg);S.needSignin=0;await refresh()}catch(e){S.msg=e.message;render()}}
+function unlockHtml(){return `<div class="lock"><img src="${LOGO}" alt=""><h2 class="c">Phone password</h2><p class="mut c">The password set on the main PC for EV Mobile. <span class="si">ප්‍රධාන PC එකේ EV Mobile එකට දාපු password එක</span></p>
+  <div id="um">${S.msg?`<div class="msg err">${esc(S.msg)}</div>`:''}</div><form id="uf"><input id="u_pw" type="password" autocomplete="current-password" placeholder="Password">
+  <label style="display:flex;gap:8px;align-items:center;font-weight:400"><input type="checkbox" id="u_keep" checked style="width:auto"> Keep me logged in on this phone</label>
+  <button class="btn" id="u_go">Open</button></form></div>`}
+function bindUnlock(){$('#uf').onsubmit=async e=>{e.preventDefault();const b=$('#u_go');b.disabled=true;b.textContent='Opening…';
+  try{const key=await openWith(S.need,$('#u_pw').value);S.key=key;S.kid=S.need.kid;if($('#u_keep').checked)await iput('key',{kid:S.kid,key});S.need=null;S.msg='';await refresh()}
+  catch(err){S.msg=err.message;render()}}}
+
+function bindMain(){$('#rf').onclick=()=>refresh();document.querySelectorAll('nav [data-tab]').forEach(b=>b.onclick=()=>{S.tab=b.dataset.tab;if(S.tab!=='add')F=null;render();window.scrollTo(0,0)});
+  const jq=$('#jq');if(jq)jq.oninput=()=>{S.jq=jq.value;const p=jq.selectionStart;render();const n=$('#jq');n.focus();n.setSelectionRange(p,p)};
+  const oq=$('#oq');if(oq)oq.oninput=()=>{S.oq=oq.value;const p=oq.selectionStart;render();const n=$('#oq');n.focus();n.setSelectionRange(p,p)};
+  document.querySelectorAll('[data-type]').forEach(b=>b.onclick=()=>{F={kind:b.dataset.type,method:'Cash',date:today()};render()});
+  const phf=$('#phf');if(phf)phf.onchange=async()=>{const f=phf.files[0];if(!f)return;readForm();try{const b=await shrink(f);if(F.url)URL.revokeObjectURL(F.url);F.blob=b;F.url=URL.createObjectURL(b)}catch(e){S.msg=e.message}render()};
+  document.querySelectorAll('#f_m [data-m]').forEach(b=>b.onclick=e=>{e.preventDefault();readForm();F.method=b.dataset.m;render()});
+  const sd=$('#send');if(sd)sd.onclick=e=>{e.preventDefault();sendEntry()};const cc=$('#cancel');if(cc)cc.onclick=e=>{e.preventDefault();if(F&&F.url)URL.revokeObjectURL(F.url);F=null;render()};
+  const lo=$('#lo');if(lo)lo.onclick=async()=>{await iput('key',undefined);S.key=null;S.data=null;ls.set('evm_tok',null);S.token=null;S.needSignin=1;render()};
+  const st=$('#st');if(st)st.onclick=()=>{S.cfg.clientId='';render()}}
+
+/* ---------- start ---------- */
+window.addEventListener('online',()=>refresh(true));
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.data&&Date.now()-(S.loaded||0)>60000)refresh(true)});
+setInterval(()=>{if(!document.hidden&&S.data)refresh(true)},120000);
+(async()=>{S.queueN=((await iget('queue'))||[]).length;render();if(S.cfg.clientId&&ls.get('evm_tok',null)){await refresh()}else render()})();
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+window.__evm=S;
+}
+</script>
+</body>
+</html>
